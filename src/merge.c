@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.1
+// Revision: 0.11
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -217,7 +217,13 @@ int main(int argc, char **argv) {
         if (!lstat(out,&st)) fail("output already exists: %s",out);
         if (errno!=ENOENT) fail("cannot inspect output: %s",strerror(errno));
     }
-    if (!threads) threads=16;
+    if (!threads) {
+        threads=ifc_default_threads(base,16);
+        int other=ifc_default_threads(ours,16);
+        if (other>threads) threads=other;
+        other=ifc_default_threads(theirs,16);
+        if (other>threads) threads=other;
+    }
     char *bin=diff_program();
     Patch left={0},right={0},merged={0};
     left.delta=diff_in_ram(bin,base,ours,threads,&left.size);

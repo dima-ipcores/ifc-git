@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.1
+// Revision: 0.11
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -24,6 +24,19 @@
 #include <unistd.h>
 
 #define SLACK (1u << 20)
+#define DEFAULT_CHUNK (4u << 20)
+
+int ifc_default_threads(const char *path, int limit) {
+    int threads = omp_get_max_threads();
+    if (threads < 1) threads = 1;
+    if (limit > 0 && threads > limit) threads = limit;
+    struct stat st;
+    if (!stat(path, &st) && st.st_size >= 0) {
+        uint64_t chunks = st.st_size ? 1 + ((uint64_t)st.st_size - 1) / DEFAULT_CHUNK : 1;
+        if (chunks < (uint64_t)threads) threads = (int)chunks;
+    }
+    return threads;
+}
 
 static double now(void) {
     struct timespec t;
@@ -268,7 +281,7 @@ static void trim_chunk(ifc_chunk *c) {
     }
 }
 ifc_store *ifc_open(const char *path, const ifc_options *opt) {
-    int threads = opt->threads > 0 ? opt->threads : omp_get_max_threads();
+    int threads = opt->threads > 0 ? opt->threads : ifc_default_threads(path, 0);
     ifc_store *s = calloc(1, sizeof *s);
     if (!s) die("out of memory");
     double t0 = now();
@@ -283,7 +296,7 @@ ifc_store *ifc_open(const char *path, const ifc_options *opt) {
         return NULL;
     }
     size_t len = s->data_end - s->data_start;
-    size_t min_chunk = opt->min_chunk ? opt->min_chunk : 4u << 20;
+    size_t min_chunk = opt->min_chunk ? opt->min_chunk : DEFAULT_CHUNK;
     long want = (long)threads * (opt->chunks_per_thread > 0 ? opt->chunks_per_thread : 1);
     long fit = (long)(len / min_chunk);
     int n = (int)(want < fit ? want : fit);

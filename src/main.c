@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.1
+// Revision: 0.11
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -11,7 +11,6 @@
 
 #include "ifcstore.h"
 
-#include <omp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -65,7 +64,7 @@ int main(int argc, char **argv) {
         else { fprintf(stderr, "usage: %s FILE [--threads N] [--chunks-per-thread K] [--min-chunk BYTES] [--repeat N] [--dump-index OUT] [--lookup ID]\n", argv[0]); return 2; }
     }
     if (!path || repeat < 1) { fprintf(stderr, "ifcparse: input file required\n"); return 2; }
-    if (opt.threads <= 0) opt.threads = omp_get_max_threads();
+    if (opt.threads <= 0) opt.threads = ifc_default_threads(path, 0);
     ifc_store *s = NULL;
     double best = 1e300, stages[5] = {0};
     for (int run = 0; run < repeat; run++) {

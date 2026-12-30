@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 DVV
-# Revision: 0.1
+# Revision: 0.11
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -53,7 +53,7 @@ def digest(path):
 def download(url, archive):
     partial = archive.with_name(archive.name + ".part")
     offset = partial.stat().st_size if partial.exists() else 0
-    headers = {"User-Agent": "ifc-git/0.1"}
+    headers = {"User-Agent": "ifc-git/0.11"}
     if offset:
         headers["Range"] = f"bytes={offset}-"
     request = urllib.request.Request(url, headers=headers)

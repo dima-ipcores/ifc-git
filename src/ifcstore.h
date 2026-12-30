@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.1
+// Revision: 0.11
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -66,6 +66,7 @@ typedef struct {
     int no_hugepages;
 } ifc_options;
 
+int ifc_default_threads(const char *path, int limit);
 ifc_store *ifc_open(const char *path, const ifc_options *opt);
 void ifc_close(ifc_store *s);
 const ifc_record *ifc_by_id(const ifc_store *s, uint64_t id);

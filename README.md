@@ -1,6 +1,6 @@
 <!--
 Copyright (c) 2026 DVV
-Revision: 0.1
+Revision: 0.11
 SPDX-License-Identifier: MPL-2.0
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -16,7 +16,7 @@ and difficult to merge. IFC Git tracks record and reference changes instead:
 it keeps compact deltas in Git, periodic compressed checkpoints in LFS, and
 provides commands to reconstruct and merge model versions.
 
-Revision **0.1**. Copyright (c) 2026 DVV. Licensed under the
+Revision **0.11**. Copyright (c) 2026 DVV. Licensed under the
 [Mozilla Public License 2.0](LICENSE).
 
 The `ifc-git` CLI runs inside a Git repository for model history and leaves
@@ -126,6 +126,13 @@ GB-scale IFCs in the ignored `generated/` directory.
 
 These measurements ran on a server with an AMD Ryzen Threadripper PRO 3995WX
 (64 cores, 128 logical CPUs), plenty of RAM, and NVMe storage.
+
+By default, the C tools choose at most one thread per 4 MiB of input and never
+exceed OpenMP's available thread count. Diff is capped at 64 threads and merge
+at 16.
+Small IFCs therefore use fewer threads, and a server with fewer CPUs uses its
+smaller OpenMP limit. Set `OMP_NUM_THREADS` to impose a lower limit on the CLI;
+the direct C tools also accept `--threads N` to override their defaults.
 
 Reconstructed IFC versions are held in Linux `memfd` files. The C engine also
 loads the complete uncompressed IFC source and its indexes into RAM; it does

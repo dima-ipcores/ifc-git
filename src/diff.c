@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.1
+// Revision: 0.11
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -796,8 +796,7 @@ static void usage(const char *prog) {
 }
 int main(int argc, char **argv) {
     const char *oldpath = NULL, *newpath = NULL, *outpath = NULL;
-    int threads = omp_get_max_threads(), rounds = 16, changes = 1;
-    if (threads > 64) threads = 64;
+    int threads = 0, threads_supplied = 0, rounds = 16, changes = 1;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--output") && i + 1 < argc) outpath = argv[++i];
         else if (!strcmp(argv[i], "--format") && i + 1 < argc) {
@@ -806,13 +805,18 @@ int main(int argc, char **argv) {
             else if (!strcmp(format, "records")) changes = 0;
             else { usage(argv[0]); return 2; }
         }
-        else if (!strcmp(argv[i], "--threads") && i + 1 < argc) threads = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--threads") && i + 1 < argc) { threads = atoi(argv[++i]); threads_supplied = 1; }
         else if (!strcmp(argv[i], "--rounds") && i + 1 < argc) rounds = atoi(argv[++i]);
         else if (argv[i][0] != '-' && !oldpath) oldpath = argv[i];
         else if (argv[i][0] != '-' && !newpath) newpath = argv[i];
         else { usage(argv[0]); return 2; }
     }
-    if (!oldpath || !newpath || threads < 1 || rounds < 1 || rounds > 64) { usage(argv[0]); return 2; }
+    if (!oldpath || !newpath || (threads_supplied && threads < 1) || rounds < 1 || rounds > 64) { usage(argv[0]); return 2; }
+    if (!threads_supplied) {
+        threads = ifc_default_threads(oldpath, 64);
+        int other = ifc_default_threads(newpath, 64);
+        if (other > threads) threads = other;
+    }
     if (outpath) {
         struct stat output, oldstat, newstat;
         if (!stat(outpath, &output) &&

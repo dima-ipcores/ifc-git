@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 DVV
-# Revision: 0.1
+# Revision: 0.11
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -81,6 +81,7 @@ with tempfile.TemporaryDirectory(prefix="ifc-git-test-") as work:
     assert "'Ours'" in contents and "'Theirs'" in contents
     parsed = call(root, str(PARSER), str(final), "--threads", "2").stdout
     assert "problems     0 malformed records, 0 stray statements, 0 duplicate ids, 0 unindexable ids" in parsed
+    assert "threads      1," in call(root, str(PARSER), str(final)).stdout
     assert len(call(root, "git", "rev-list", "--parents", "-n", "1", "HEAD").stdout.split()) == 3
     assert not call(root, "git", "status", "--porcelain", "--", "ifc-git-models").stdout.strip()
     call(root, str(SCRIPT), "verify", "office", "--revision", checkpoint_rev)
