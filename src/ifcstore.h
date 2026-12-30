@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.12
+// Revision: 0.13
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -48,7 +48,7 @@ typedef struct {
     uint8_t *src;
     size_t src_len, data_start, data_end;
     char schema[64];
-    int schema_bit;
+    int schema_bit, fast_scan;
     ifc_chunk *chunks;
     int n_chunks, merges;
     uint64_t n_records, malformed, stray, huge_ids, roots, guids;
@@ -63,7 +63,7 @@ typedef struct {
 typedef struct {
     int threads, chunks_per_thread;
     size_t min_chunk;
-    int no_hugepages;
+    int no_hugepages, scalar_scan;
 } ifc_options;
 
 int ifc_default_threads(const char *path, int limit);

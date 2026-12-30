@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.12
+// Revision: 0.13
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -22,6 +22,11 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+#define IFC_AVX2_SCAN 1
+#endif
 
 #define SLACK (1u << 20)
 #define DEFAULT_CHUNK (4u << 20)
@@ -96,7 +101,7 @@ static const uint8_t *skip_space(const uint8_t *p, const uint8_t *lim) {
     }
     return p;
 }
-static const uint8_t *statement_end(const uint8_t *p, const uint8_t *lim) {
+static const uint8_t *statement_end_scalar(const uint8_t *p, const uint8_t *lim) {
     while (p < lim) {
         if (*p == ';') return p;
         if (*p == '\'') {
@@ -117,11 +122,83 @@ static const uint8_t *statement_end(const uint8_t *p, const uint8_t *lim) {
     }
     return lim;
 }
+#ifdef IFC_AVX2_SCAN
+__attribute__((target("avx2,pclmul")))
+static inline uint64_t mask_eq(__m256i lo, __m256i hi, char ch) {
+    const __m256i value = _mm256_set1_epi8(ch);
+    uint32_t a = (uint32_t)_mm256_movemask_epi8(_mm256_cmpeq_epi8(lo, value));
+    uint32_t b = (uint32_t)_mm256_movemask_epi8(_mm256_cmpeq_epi8(hi, value));
+    return (uint64_t)a | ((uint64_t)b << 32);
+}
+
+/* The AVX2 prototype scans 64 bytes at a time. Return the first semicolon
+ * outside quoted strings and comments, without storing a separate ends list.
+ * IFC_SRC_PAD makes tail loads safe; valid masks ignore bytes beyond lim. */
+__attribute__((target("avx2,pclmul"), noinline))
+static const uint8_t *statement_end_avx2(const uint8_t *p, const uint8_t *lim) {
+    uint64_t in_string = 0;
+    while (p < lim) {
+        size_t remaining = (size_t)(lim - p);
+        uint64_t valid = remaining >= 64 ? UINT64_MAX : (1ULL << remaining) - 1;
+        __m256i lo = _mm256_loadu_si256((const __m256i *)p);
+        __m256i hi = _mm256_loadu_si256((const __m256i *)(p + 32));
+        uint64_t quotes = mask_eq(lo, hi, '\'') & valid;
+        uint64_t semis = mask_eq(lo, hi, ';') & valid;
+        uint64_t inside = in_string;
+        if (quotes) {
+            __m128i parity = _mm_clmulepi64_si128(_mm_cvtsi64_si128((long long)quotes),
+                                                    _mm_set1_epi8((char)0xff), 0);
+            inside ^= (uint64_t)_mm_cvtsi128_si64(parity);
+        }
+        uint64_t ends = semis & ~inside;
+        uint64_t slashes = mask_eq(lo, hi, '/') & valid;
+        if (slashes) {
+            __m256i next_lo = _mm256_loadu_si256((const __m256i *)(p + 1));
+            __m256i next_hi = _mm256_loadu_si256((const __m256i *)(p + 33));
+            uint64_t open = slashes & mask_eq(next_lo, next_hi, '*') & ~inside;
+            if (remaining <= 64) open &= valid >> 1;
+            if (open) {
+                unsigned at = (unsigned)__builtin_ctzll(open);
+                uint64_t before = ends & ((1ULL << at) - 1);
+                if (before) return p + __builtin_ctzll(before);
+                p += at + 2;
+                for (;;) {
+                    const uint8_t *close = memchr(p, '*', (size_t)(lim - p));
+                    if (!close || close + 1 >= lim) return lim;
+                    if (close[1] == '/') { p = close + 2; break; }
+                    p = close + 1;
+                }
+                in_string = 0;
+                continue;
+            }
+        }
+        if (ends) return p + __builtin_ctzll(ends);
+        in_string = (uint64_t)((int64_t)inside >> 63);
+        p += remaining >= 64 ? 64 : remaining;
+    }
+    return lim;
+}
+
+static int cpu_has_avx2_scan(void) {
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("pclmul");
+}
+#endif
+
+static inline const uint8_t *statement_end(const ifc_store *s, const uint8_t *p,
+                                            const uint8_t *lim) {
+#ifdef IFC_AVX2_SCAN
+    if (s->fast_scan) return statement_end_avx2(p, lim);
+#else
+    (void)s;
+#endif
+    return statement_end_scalar(p, lim);
+}
 static int find_data(ifc_store *s) {
     const uint8_t *src = s->src, *lim = src + s->src_len, *p = src;
     while (p < lim) {
         p = skip_space(p, lim);
-        const uint8_t *e = statement_end(p, lim);
+        const uint8_t *e = statement_end(s, p, lim);
         if (e >= lim) break;
         size_t n = (size_t)(e - p);
         while (n && (p[n - 1] == ' ' || p[n - 1] == '\n' || p[n - 1] == '\r' || p[n - 1] == '\t')) n--;
@@ -196,7 +273,7 @@ static void parse_chunk(const ifc_store *s, ifc_chunk *c, int hugepages) {
         p = skip_space(p, lim);
         if (p >= end) break;
         if (*p == ';') { after = ++p; continue; }
-        const uint8_t *e = statement_end(p, lim);
+        const uint8_t *e = statement_end(s, p, lim);
         if (e > hard) { c->overrun = 1; break; }
         const uint8_t *next = e < lim ? e + 1 : e;
         if (*p == '#') {
@@ -284,6 +361,9 @@ ifc_store *ifc_open(const char *path, const ifc_options *opt) {
     int threads = opt->threads > 0 ? opt->threads : ifc_default_threads(path, 0);
     ifc_store *s = calloc(1, sizeof *s);
     if (!s) die("out of memory");
+#ifdef IFC_AVX2_SCAN
+    s->fast_scan = !opt->scalar_scan && cpu_has_avx2_scan();
+#endif
     double t0 = now();
     s->src = load_file(path, &s->src_len, threads);
     if (!s->src) { free(s); return NULL; }

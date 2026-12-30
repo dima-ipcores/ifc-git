@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 DVV
-# Revision: 0.12
+# Revision: 0.13
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -22,7 +22,7 @@ import sys
 import uuid
 
 MODEL_ROOT = "ifc-git-models"
-VERSION = "0.12"
+VERSION = "0.13"
 ATTR = "ifc-git-models/*/checkpoint/*.lz4 filter=lfs diff=lfs merge=lfs -text"
 CHUNK_SIZE = 256 * 1024 * 1024
 PART_SIZE = 1024 * 1024

@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.12
+// Revision: 0.13
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -826,7 +826,7 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
-    ifc_options opt = { threads, 1, 0, 0 };
+    ifc_options opt = { .threads = threads, .chunks_per_thread = 1 };
     double t0 = now();
     ifc_store *a = ifc_open(oldpath, &opt), *b = ifc_open(newpath, &opt);
     if (!a || !b) { ifc_close(a); ifc_close(b); return 2; }

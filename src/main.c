@@ -1,6 +1,6 @@
 //
 // Copyright (c) 2026 DVV
-// Revision: 0.12
+// Revision: 0.13
 // SPDX-License-Identifier: MPL-2.0
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
     const char *path = NULL, *dump_path = NULL;
     int repeat = 1, do_lookup = 0;
     uint64_t lookup = 0;
-    ifc_options opt = { 0, 1, 0, 0 };
+    ifc_options opt = { .chunks_per_thread = 1 };
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--threads") && i + 1 < argc) opt.threads = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--chunks-per-thread") && i + 1 < argc) opt.chunks_per_thread = atoi(argv[++i]);
@@ -60,8 +60,9 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(argv[i], "--no-hugepages")) opt.no_hugepages = 1;
         else if (!strcmp(argv[i], "--hugepages")) opt.no_hugepages = 2;
+        else if (!strcmp(argv[i], "--scalar")) opt.scalar_scan = 1;
         else if (argv[i][0] != '-' && !path) path = argv[i];
-        else { fprintf(stderr, "usage: %s FILE [--threads N] [--chunks-per-thread K] [--min-chunk BYTES] [--repeat N] [--dump-index OUT] [--lookup ID]\n", argv[0]); return 2; }
+        else { fprintf(stderr, "usage: %s FILE [--threads N] [--chunks-per-thread K] [--min-chunk BYTES] [--repeat N] [--dump-index OUT] [--lookup ID] [--scalar]\n", argv[0]); return 2; }
     }
     if (!path || repeat < 1) { fprintf(stderr, "ifcparse: input file required\n"); return 2; }
     if (opt.threads <= 0) opt.threads = ifc_default_threads(path, 0);
@@ -80,6 +81,7 @@ int main(int argc, char **argv) {
     }
     printf("file         %s, %.3f GB, schema %s\n", path, s->src_len / 1e9, s->schema);
     printf("threads      %d, %d chunks, %d boundaries repaired\n", opt.threads, s->n_chunks, s->merges);
+    printf("scanner      %s\n", s->fast_scan ? "AVX2" : "scalar");
     printf("records      %llu, roots %llu, GlobalIds %llu, largest id %llu\n",
            (unsigned long long)s->n_records, (unsigned long long)s->roots,
            (unsigned long long)s->guids, (unsigned long long)s->max_id);

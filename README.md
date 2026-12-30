@@ -1,6 +1,6 @@
 <!--
 Copyright (c) 2026 DVV
-Revision: 0.12
+Revision: 0.13
 SPDX-License-Identifier: MPL-2.0
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -16,7 +16,7 @@ and difficult to merge. IFC Git tracks record and reference changes instead:
 it keeps compact deltas in Git, periodic compressed checkpoints in LFS, and
 provides commands to reconstruct and merge model versions.
 
-Revision **0.12**. Copyright (c) 2026 DVV. Licensed under the
+Revision **0.13**. Copyright (c) 2026 DVV. Licensed under the
 [Mozilla Public License 2.0](LICENSE).
 
 The `ifc-git` CLI runs inside a Git repository for model history and leaves
@@ -31,7 +31,7 @@ separately supplied IFC EXPRESS schema files. With `IFC2X3_TC1.exp`, `IFC4.exp`,
 and `IFC4X3_ADD2.exp` in one directory, run
 `python3 tools/gen_root_types.py --schema-dir /path/to/schemas`.
 
-The goal is to support any IFC version. Revision 0.12 accepts `FILE_SCHEMA`
+The goal is to support any IFC version. Revision 0.13 accepts `FILE_SCHEMA`
 values `IFC2X3`, `IFC4`, `IFC4X3`, and `IFC4X3_ADD2`, but end-to-end testing so
 far covers only IFC4, using the NordicLCA models and synthetic stadium files.
 Other schema values currently fail during GlobalId indexing.
@@ -140,6 +140,9 @@ at 16.
 Small IFCs therefore use fewer threads, and a server with fewer CPUs uses its
 smaller OpenMP limit. Set `OMP_NUM_THREADS` to impose a lower limit on the CLI;
 the direct C tools also accept `--threads N` to override their defaults.
+On compatible x86-64 CPUs, the parser uses AVX2 and PCLMUL for record-end
+scanning. It selects the scalar scanner on other CPUs; `ifcparse --scalar`
+forces that path for comparison. The build does not require AVX2.
 
 Reconstructed IFC versions are held in Linux `memfd` files. The C engine also
 loads the complete uncompressed IFC source and its indexes into RAM; it does

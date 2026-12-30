@@ -1,5 +1,5 @@
 # Copyright (c) 2026 DVV
-# Revision: 0.12
+# Revision: 0.13
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -59,7 +59,7 @@ assert len(rows) == len({h for h, _, _ in rows}), "root type hash collision"
 out = args.output
 header = ("//\n"
           "// Copyright (c) 2026 DVV\n"
-          "// Revision: 0.12\n"
+          "// Revision: 0.13\n"
           "// SPDX-License-Identifier: MPL-2.0\n"
           "// This Source Code Form is subject to the terms of the Mozilla Public\n"
           "// License, v. 2.0. If a copy of the MPL was not distributed with this\n"

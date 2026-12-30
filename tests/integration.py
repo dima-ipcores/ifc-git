@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 DVV
-# Revision: 0.12
+# Revision: 0.13
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -82,6 +82,20 @@ with tempfile.TemporaryDirectory(prefix="ifc-git-test-") as work:
     parsed = call(root, str(PARSER), str(final), "--threads", "2").stdout
     assert "problems     0 malformed records, 0 stray statements, 0 duplicate ids, 0 unindexable ids" in parsed
     assert "threads      1," in call(root, str(PARSER), str(final)).stdout
+    lexical = root / "lexical.ifc"
+    lexical.write_text(HEADER +
+                       "#1=IFCX('quoted; #999=IFCX(''escaped;''), end');\n"
+                       "#2=IFCY(/* comment; #888=IFCX() */#1,'more; text');\n" + TAIL)
+    auto_index = root / "auto.index"
+    scalar_index = root / "scalar.index"
+    auto_report = call(root, str(PARSER), str(lexical), "--threads", "4",
+                       "--min-chunk", "1", "--dump-index", str(auto_index)).stdout
+    scalar_report = call(root, str(PARSER), str(lexical), "--threads", "4",
+                         "--min-chunk", "1", "--scalar", "--dump-index", str(scalar_index)).stdout
+    assert "scanner      scalar" in scalar_report
+    assert "problems     0 malformed records, 0 stray statements, 0 duplicate ids, 0 unindexable ids" in auto_report
+    assert auto_index.read_bytes() == scalar_index.read_bytes()
+    lexical.unlink(); auto_index.unlink(); scalar_index.unlink()
     assert len(call(root, "git", "rev-list", "--parents", "-n", "1", "HEAD").stdout.split()) == 3
     assert not call(root, "git", "status", "--porcelain", "--", "ifc-git-models").stdout.strip()
     call(root, str(SCRIPT), "verify", "office", "--revision", checkpoint_rev)
