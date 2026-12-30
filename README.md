@@ -1,6 +1,6 @@
 <!--
 Copyright (c) 2026 DVV
-Revision: 0.11
+Revision: 0.12
 SPDX-License-Identifier: MPL-2.0
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -16,7 +16,7 @@ and difficult to merge. IFC Git tracks record and reference changes instead:
 it keeps compact deltas in Git, periodic compressed checkpoints in LFS, and
 provides commands to reconstruct and merge model versions.
 
-Revision **0.11**. Copyright (c) 2026 DVV. Licensed under the
+Revision **0.12**. Copyright (c) 2026 DVV. Licensed under the
 [Mozilla Public License 2.0](LICENSE).
 
 The `ifc-git` CLI runs inside a Git repository for model history and leaves
@@ -26,15 +26,22 @@ source repository, `git@github.com:dima-ipcores/ifc-git.git`.
 
 This repository contains the CLI, C parser, diff, patch and merge sources,
 build rules, tests, and documentation. The checked-in `src/ifcroot_types.h`
-supports the current schemas; regenerating it requires separately supplied
-IFC EXPRESS schema files. With `IFC2X3_TC1.exp`, `IFC4.exp`, and
-`IFC4X3_ADD2.exp` in one directory, run
+contains the type lookup for IFC2X3, IFC4, and IFC4X3; regenerating it requires
+separately supplied IFC EXPRESS schema files. With `IFC2X3_TC1.exp`, `IFC4.exp`,
+and `IFC4X3_ADD2.exp` in one directory, run
 `python3 tools/gen_root_types.py --schema-dir /path/to/schemas`.
+
+The goal is to support any IFC version. Revision 0.12 accepts `FILE_SCHEMA`
+values `IFC2X3`, `IFC4`, `IFC4X3`, and `IFC4X3_ADD2`, but end-to-end testing so
+far covers only IFC4, using the NordicLCA models and synthetic stadium files.
+Other schema values currently fail during GlobalId indexing.
 
 ## Prepare
 
-Build the IFC tools with `make` and install Git LFS and the `lz4` command.
-Use Linux, which supplies the RAM backed `memfd` files used during replay.
+Run `make check-prereqs` to check Linux `memfd` and `/proc`, Python 3.8+,
+the C compiler with OpenMP, Git, Git LFS, and the `lz4` command. It reports
+missing tools but does not install them. Then build the IFC tools with `make`;
+`make test` runs the prerequisite check as well as the integration test.
 Set your Git author name and email before committing. Import configures Git
 LFS for the local repository and adds a narrow `.gitattributes` rule for
 checkpoint chunks.

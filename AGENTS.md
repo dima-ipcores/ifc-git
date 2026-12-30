@@ -1,6 +1,6 @@
 <!--
 Copyright (c) 2026 DVV
-Revision: 0.11
+Revision: 0.12
 SPDX-License-Identifier: MPL-2.0
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -12,7 +12,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 This source repository is `git@github.com:dima-ipcores/ifc-git.git`. Keep model
 history in separate Git repositories; this public repository contains code,
 build rules, tests, and documentation, not model data.
-Files in this component are revision 0.11, copyright (c) 2026 DVV, and
+Files in this component are revision 0.12, copyright (c) 2026 DVV, and
 licensed under MPL 2.0. Keep the file headers and `LICENSE`.
 
 Build and test with `make test`. The tests create their own small fixtures.

@@ -1,5 +1,5 @@
 # Copyright (c) 2026 DVV
-# Revision: 0.11
+# Revision: 0.12
 # SPDX-License-Identifier: MPL-2.0
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -11,6 +11,8 @@ CFLAGS ?= -O3 -std=gnu11 -fno-strict-aliasing -fopenmp -Wall -Wextra
 CORE_SRC ?= src
 BUILD_DIR ?= build
 COMMON = $(CORE_SRC)/ifcparse.c $(CORE_SRC)/ifcstore.h $(CORE_SRC)/ifcroot_types.h
+export IFC_GIT_CHECK_CC = $(CC)
+export IFC_GIT_CHECK_CFLAGS = $(CFLAGS)
 
 all: $(BUILD_DIR)/ifcparse $(BUILD_DIR)/ifcdiff2 $(BUILD_DIR)/ifcpatch2 $(BUILD_DIR)/ifcmerge2
 
@@ -30,7 +32,11 @@ $(BUILD_DIR)/ifcmerge2: $(CORE_SRC)/merge.c $(CORE_SRC)/patch.c $(COMMON) $(BUIL
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC)/merge.c $(CORE_SRC)/ifcparse.c -lm
 
-test: all
+check-prereqs:
+	@command -v python3 >/dev/null 2>&1 || { echo 'FAIL Python 3: python3 is not in PATH'; exit 1; }
+	@python3 tools/check_prereqs.py
+
+test: all check-prereqs
 	python3 tests/integration.py
 
 MODELS_DIR ?= models
@@ -40,4 +46,4 @@ prepare-models:
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all test prepare-models clean
+.PHONY: all check-prereqs test prepare-models clean
